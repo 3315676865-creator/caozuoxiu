@@ -39,9 +39,15 @@ jobs:
       - name: Generate Windows application icon
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force desktop/src-tauri/icons | Out-Null
-          $bytes = [byte[]]@(0,0,1,0,1,0,1,0,1,0,0,0,1,0,32,0,48,0,0,0,22,0,0,0,40,0,0,0,1,0,0,0,2,0,0,0,1,0,32,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,40,160,240,255,0,0,0,0]
+          New-Item -ItemType Directory -Force "desktop/src-tauri/icons" | Out-Null
+          $hex = '000001000100010100000100200030000000160000002800000001000000020000000100200000000000040000000000000000000000000000000000000028A0F0FF00000000'
+          if (($hex.Length % 2) -ne 0) { throw "Invalid ICO hex length" }
+          $bytes = New-Object byte[] ($hex.Length / 2)
+          for ($i = 0; $i -lt $bytes.Length; $i++) {
+            $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16)
+          }
           [System.IO.File]::WriteAllBytes("desktop/src-tauri/icons/icon.ico", $bytes)
+          if ((Get-Item "desktop/src-tauri/icons/icon.ico").Length -ne 70) { throw "ICO file size validation failed" }
 
       - name: Install frontend dependencies
         working-directory: desktop
