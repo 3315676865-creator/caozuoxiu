@@ -1,0 +1,66 @@
+name: Build Windows desktop installer
+
+on:
+  push:
+    branches:
+      - desktop/windows-overlay-mvp
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-desktop.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install NSIS
+        run: choco install nsis -y
+
+      - name: Generate Windows application icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "desktop/src-tauri/icons" | Out-Null
+          $hex = '000001000100010100000100200030000000160000002800000001000000020000000100200000000000040000000000000000000000000000000000000028A0F0FF00000000'
+          if (($hex.Length % 2) -ne 0) { throw "Invalid ICO hex length" }
+          $bytes = New-Object byte[] ($hex.Length / 2)
+          for ($i = 0; $i -lt $bytes.Length; $i++) {
+            $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16)
+          }
+          [System.IO.File]::WriteAllBytes("desktop/src-tauri/icons/icon.ico", $bytes)
+          if ((Get-Item "desktop/src-tauri/icons/icon.ico").Length -ne 70) { throw "ICO file size validation failed" }
+
+      - name: Install frontend dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build Windows installer
+        working-directory: desktop
+        run: npm run tauri -- build --bundles nsis
+
+      - name: Upload installer files
+        uses: actions/upload-artifact@v4
+        with:
+          name: caozuoxiu-windows-installer
+          path: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14

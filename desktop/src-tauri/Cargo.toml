@@ -1,0 +1,18 @@
+[package]
+name = "caozuoxiu"
+version = "0.1.0"
+description = "操作秀透明键鼠可视化叠加层"
+authors = ["操作秀"]
+edition = "2021"
+
+[lib]
+name = "caozuoxiu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rdev = "0.5"
+serde_json = "1"
