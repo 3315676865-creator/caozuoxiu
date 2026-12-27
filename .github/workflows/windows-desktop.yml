@@ -36,6 +36,13 @@ jobs:
       - name: Install WiX and NSIS prerequisites
         run: choco install nsis wixtoolset -y
 
+      - name: Generate Windows application icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop/src-tauri/icons | Out-Null
+          $bytes = [byte[]]@(0,0,1,0,1,0,1,0,1,0,0,0,1,0,32,0,48,0,0,0,22,0,0,0,40,0,0,0,1,0,0,0,2,0,0,0,1,0,32,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,40,160,240,255,0,0,0,0]
+          [System.IO.File]::WriteAllBytes("desktop/src-tauri/icons/icon.ico", $bytes)
+
       - name: Install frontend dependencies
         working-directory: desktop
         run: npm install
